@@ -1,0 +1,13 @@
+name = "media-intelligence-api-proxy"
+main = "worker.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+BIASD_API_BASE_URL = "https://biasd.news/api/public"
+CACHE_TTL_SECONDS = "60"
+
+# Uncomment after creating your Cloudflare D1 database:
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "media_intelligence_cache"
+# database_id = "YOUR_D1_DATABASE_ID"
