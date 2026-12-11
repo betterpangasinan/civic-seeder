@@ -22,7 +22,22 @@ const SPAM_OR_PROMO_PATTERNS: RegExp[] = [
   /\bpba\b|\bnba\b|\buaap\b|\bncaa\b|\bpvl\b|\bgilas\b|\bboxing\b|\btennis\b|\bgolf\b|\bfifa\b|\bolympic|\bcesafi\b|\bsports illustrated\b|\bhonda talent cup\b|\besports\b/i,
   /\bshowbiz\b|\bcelebrity\b|\bactress\b|\bactor\b|\bconcert\b|\balbum\b|\bmovie\b|\bteleserye\b|\bmiss universe\b|\bprincess diana\b|\bmusic video industry\b/i,
   /\byou are being redirected\b|\bis under maintenance\b|\bford workshop\b|\bvideo game/i,
+  // Commercial PR, vendor marketing, financial market ops, and routine lifestyle/weather bulletins
+  /\b(fortinet|accenture|palo alto|crowdstrike|cisco|oracle|sap|snowflake)\b.*(:|\bsees\b|\breport\b|\bsurvey\b)/i,
+  /\bcoal bidding\b|\bmega industrial zone\b|\bwater losses\b|\bbond pricing shift\b|\bmulti-purpose loan\b/i,
+  /\bheat index\b|\bpagasa issues\b|\bdengue epidemic\b|\borgan donors?\b|\bchristmas celebrations?\b|\bemergency response program\b/i,
+  /\bu\.s\. embassy\b|\bchinese embassy\b|\bchangi airport\b|\bavert holiday shutdown\b/i,
+  /\bhazing\b|\bbasti.{0,5}s death\b|\bkinaroroonan ni ex-doe\b/i,
 ];
+
+const PH_LOCAL_CONTEXT_PATTERN: RegExp =
+  /\b(philippines?|philippine|\bph\b|pinoy|filipino|manila|quezon|cebu|davao|bulacan|cavite|laguna|mindanao|visayas|luzon|marcos|pbbm|duterte|sara|robredo|senate|senado|congress|kongreso|comelec|ombudsman|sandiganbayan|dict|dbm|coa|dpwh|doh|deped|dswd|dilg|doj|dfa|bsp|nbi|denr|bir|lto|philhealth|pag-ibig|philsys|arta|lgu|lgus|barangay|icc)\b/i;
+
+const FOREIGN_DOMESTIC_PATTERN: RegExp =
+  /\b(singapore|changi|united states|washington|u\.s\. congress|pentagon|white house|trump|biden|ukraine|russia|gaza|israel|iran|china|beijing|taiwan|japan|japanese|korea|korean|india|indian|london|britain|british|france|french|germany|german|canada|canadian|tokyo|seoul|malaysia|indonesia|thailand|vietnam|australia|brazil|mexico|european union)\b/i;
+
+const HORSERACE_POLITICS_PATTERN: RegExp =
+  /\b(dissatisfaction rating|satisfaction rating|approval rating|trust rating|wr numero|pulse asia|sws survey|rules out 2028 bid|quit .* post .* politics|to run for)\b/i;
 
 const HIGH_VALUE_RULES: SignalRule[] = [
   {
@@ -30,15 +45,14 @@ const HIGH_VALUE_RULES: SignalRule[] = [
     weight: 4,
     category: 'Budget',
     patterns: [
-      /\bbudget\b|\bbadyet\b/i,
+      /\bnational budget\b|\b202\d budget\b|\bbudget talks\b|\bbudget voting\b|\btransparent budget\b|\bbadyet\b/i,
       /\bgaa\b|\bappropriations?\b|\bpublic funds?\b|\bpondo\b/i,
       /\bbicam\b|\bbicameral\b/i,
       /\bcoa\b|\bcommission on audit\b|\baudit report\b/i,
       /\bdbm\b|\bdepartment of budget\b/i,
       /\bpork barrel\b|\bconfidential funds?\b|\bintelligence funds?\b|\bunprogrammed\b/i,
-      /\bdisbursement\b|\btaxpayer\b|\bfiscal\b|\bbribery\b/i,
-      /\bpag-ibig\b.*\b(loan|releases|members|₱|p)\b/i,
-      /\b(philhealth|sss|gsis)\b.*\b(fund|contribution|benefit|budget|audit)\b/i,
+      /\bdisbursement\b|\btaxpayer\b|\bfiscal transparency\b|\b3b bribery\b|\bp3b bribery\b/i,
+      /\b(philhealth|sss|gsis|deped)\b.*\b(fund|pondo|budget|audit|malversation)\b/i,
     ],
     questionPrompt:
       'Which specific budget line items, agencies, or fiscal figures are involved, and are official DBM, GAA, or COA documents publicly downloadable?',
@@ -46,15 +60,15 @@ const HIGH_VALUE_RULES: SignalRule[] = [
       'Cross-check figures against official DBM General Appropriations Act (GAA) documents, bicameral committee reports, or COA annual audit reports.',
   },
   {
-    label: 'Public procurement, bidding & infrastructure spending',
+    label: 'Public procurement, bidding & infrastructure accountability',
     weight: 4,
     category: 'Budget',
     patterns: [
-      /\bprocurement\b|\bphilgeps\b|\bbidding\b/i,
-      /\bpublic-private partnership\b|\bppp\b|\bbcda\b/i,
-      /\bflagship infrastructure\b|\bbuild better more\b|\bdpwh\b|\bflood control\b|\bpump stations?\b/i,
+      /\bprocurement\b|\bphilgeps\b|\bpublic bidding\b/i,
+      /\bpublic-private partnership\b|\bppp\b/i,
+      /\bflagship infrastructure\b|\bbuild better more\b|\bdpwh\b.*\b(flood|bridge|road|project|budget|contract)\b/i,
+      /\bflood control\b.*\b(case|cases|probe|graft|audit|budget|pump)\b|\bpump stations?\b/i,
       /\boverpric|\banomalous contract\b|\bnotice of award\b|\bjob order\b/i,
-      /\bcoal bidding\b|\bgovernment contract\b/i,
     ],
     questionPrompt:
       'Who are the procuring agencies, contractors, or bidders, and are contract notices published on PhilGEPS or agency transparency seals?',
@@ -62,33 +76,32 @@ const HIGH_VALUE_RULES: SignalRule[] = [
       'Verify contract amounts, bid notices, and project milestones directly in PhilGEPS or agency procurement portals.',
   },
   {
-    label: 'Elections, political transitions & electoral integrity',
+    label: 'Elections, campaign finance & electoral integrity',
     weight: 4,
     category: 'Elections',
     patterns: [
-      /\bcomelec\b|\belection|\bhalalan\b|\beleksyon\b/i,
-      /\bmidterm\b|\b2028\b.*\b(politics|poll|race|election|bid|nle|botante|aes)\b/i,
-      /\bpartylist\b|\bparty-list\b|\bautomated counting\b|\bvoting machine\b/i,
-      /\bballot\b|\bprecinct\b|\bvoter\b|\bbotante\b|\bcampaign finance\b|\bsoce\b|\bvote-buying\b|\bvote buying\b/i,
+      /\bcomelec\b|\bautomated counting\b|\bvoting machine\b|\bautomated election\b/i,
+      /\belection\b.*\b(law|reform|integrity|fraud|system|protest|disqualification|commission)\b|\bhalalan\b|\beleksyon\b/i,
+      /\bpartylist\b|\bparty-list\b|\bballot\b|\bprecinct\b|\bvoter\b|\bbotante\b/i,
+      /\bcampaign finance\b|\bsoce\b|\bvote-buying\b|\bvote buying\b|\banti-dynasty\b/i,
       /\bperpetual disqualification\b|\bbarangay and sk\b|\bbske\b|\bpoll body\b/i,
-      /\bfor .* politics\b|\bquit .* post\b/i,
     ],
     questionPrompt:
-      'What specific electoral rule, Comelec resolution, or candidacy timeline is affected, and how does it impact voter access or accountability?',
+      'What specific electoral rule, Comelec resolution, or campaign disclosure filing is affected, and how does it impact voter access or accountability?',
     verificationPrompt:
-      'Locate the official Comelec resolution, minute order, or public filing referenced in the reporting.',
+      'Locate the official Comelec resolution, SOCE filing, or public order referenced in the reporting.',
   },
   {
     label: 'Open data, public accountability & anti-corruption',
     weight: 4,
     category: 'Open Data',
     patterns: [
-      /\bfreedom of information\b|\bfoi\b|\bopen data\b|\bopen to public\b|\btransparency\b/i,
+      /\bfreedom of information\b|\bfoi\b|\bopen data\b|\bopen to public\b|\bfull transparency\b/i,
       /\bsaln\b|\bpublic disclosure\b|\bpublic record/i,
-      /\bdata privacy\b|\bnpc\b|\bopen government\b|\bogp\b|\btransparency seal\b/i,
-      /\bwhistleblower\b|\bicc\b|\baccountability\b|\bombudsman\b|\bsandiganbayan\b/i,
-      /\bplunder\b|\bgraft\b|\bcorruption\b|\bkatiwalian\b|\bimpeachment\b|\bconvict\b/i,
-      /\bsacks .* mayor\b|\bordered .* charges\b/i,
+      /\bdata privacy\b|\bnational privacy commission\b|\bopen government\b|\bogp\b|\btransparency seal\b/i,
+      /\bwhistleblower\b|\bicc\b.*\b(duterte|trial|prosecut|evidence|witness|drug war)\b|\baccountability\b|\bombudsman\b|\bsandiganbayan\b/i,
+      /\bplunder\b|\bgraft\b|\bcorruption\b|\bkatiwalian\b|\bimpeachment\b/i,
+      /\bsacks .* mayor\b|\border.* graft\b/i,
     ],
     questionPrompt:
       'What public records, oversight proceedings, or disclosure mechanisms are involved, and is the underlying data open to the public?',
@@ -96,21 +109,21 @@ const HIGH_VALUE_RULES: SignalRule[] = [
       'Verify court dockets, Ombudsman orders, Senate impeachment records, or official public disclosure portals.',
   },
   {
-    label: 'Digital government services, AI & cybersecurity',
+    label: 'Digital government services, public registries & citizen cybersecurity',
     weight: 4,
     category: 'Digital Services',
     patterns: [
       /\begov\b|\be-gov\b|\be-governance\b|\bdict\b|\bgovtech\b/i,
       /\bdigital government\b|\bdigital public\b|\bphilsys\b|\bnational id\b|\bcity digitalization\b/i,
-      /\barta\b|\bease of doing business\b|\bonline portal\b|\bdigitalization\b|\bunified health\b/i,
-      /\bdigital export clearance\b|\bnational registry\b|\bpassport/i,
-      /\bcybersecurity\b|\bcybercrime\b|\bdata theft\b|\bdata breach\b|\bonline scam\b|\bdeepfake/i,
-      /\b(philhealth|lto|dfa|bir|sss|pag-ibig|psa|bsp|sec|dole|da-bfar)\b.*\b(system|digital|portal|app|shift|online|outage|issues|ai)\b/i,
+      /\barta\b|\bease of doing business\b|\bgov.*online portal\b|\bunified health system\b/i,
+      /\bdigital export clearance\b|\bnational registry\b|\bdf[a]\b.*\bpassport/i,
+      /\b(philhealth|lto|dfa|bir|sss|pag-ibig|psa|nbi|denr|dict)\b.*\b(system|digital|portal|app|online|outage|registry|cybercrime|passport)\b/i,
+      /\b(nbi|pnp|dict|npc)\b.*\bcybercrime\b|\bonline scam\b.*\b(pinoy|ph|billion|120-b)\b|\bgov.*data breach\b/i,
     ],
     questionPrompt:
-      'Which public digital system, citizen service, or technology policy is affected, and how does it impact digital inclusion, security, or service delivery?',
+      'Which public digital system, citizen service, or data protection policy is affected, and how does it impact digital inclusion, security, or service delivery?',
     verificationPrompt:
-      'Check official agency advisories (DICT, DFA, ARTA, BSP, NPC) and technical documentation or service portals directly.',
+      'Check official agency advisories (DICT, DFA, ARTA, NPC, NBI) and technical documentation or service portals directly.',
   },
   {
     label: 'Civic tech tools, websites & community apps built by students or civic orgs',
@@ -129,13 +142,13 @@ const HIGH_VALUE_RULES: SignalRule[] = [
       'Test the live tool or website directly, verify its repository/data sources, and confirm ownership or maintenance commitments.',
   },
   {
-    label: 'Legislation, Supreme Court & national policy',
+    label: 'Philippine legislation, Supreme Court & national policy',
     weight: 3,
     category: 'Policy',
     patterns: [
       /\bsenate bill\b|\bhouse bill\b|\bbills? seek\b|\brepublic act\b|\bbatas\b/i,
-      /\bcongress\b|\bsenate\b|\bsenado\b|\bkongreso\b|\bhouse of representatives\b/i,
-      /\blegislation\b|\blawmakers?\b|\bsupreme court\b|\bsc upholds\b|\bsc rules\b|\bconstitutional\b/i,
+      /\bcongress\b.*\b(bill|law|pass|approve|budget|probe)\b|\bsenado\b|\bkongreso\b|\bhouse of representatives\b/i,
+      /\blegislation\b|\blawmakers?\b|\bsupreme court\b|\bsc upholds\b|\bsc rules\b|\bsc, ibinasura\b|\bconstitutional\b/i,
       /\bexecutive order\b|\bimplementing rules\b|\birr\b|\bcharter change\b/i,
       /\bcommittee report\b|\bcabinet\b.*\bprograms\b/i,
       /\bpay hike\b|\btriple pay\b|\bminimum wage\b|\bdeposit coverage\b/i,
@@ -146,16 +159,15 @@ const HIGH_VALUE_RULES: SignalRule[] = [
       'Check the Senate/House bill tracker, Official Gazette, or Supreme Court Public Information Office release.',
   },
   {
-    label: 'Local government (LGU), public transit & citizen services',
+    label: 'Local government (LGU), public transit & social protection',
     weight: 3,
     category: 'Community',
     patterns: [
       /\blgu\b|\blgus\b|\blocal government\b/i,
       /\bordinance\b|\bcity council\b|\bsangguniang\b|\bprovincial board\b/i,
-      /\bmayor\b|\bgovernor\b|\bbarangay\b|\bdilg\b/i,
-      /\bpublic consultation\b|\bpeople'?s council\b|\bcivil society\b|\bgroups call\b/i,
-      /\be-bus\b|\be-buses\b|\bpublic transport\b|\bcommuter\b|\brehistro\b/i,
-      /\b4ps\b|\bdswd\b|\bpwds?\b|\bkarapatan\b|\btraining centers\b|\bdmw\b/i,
+      /\bdilg\b.*\b(lgu|mayor|governor|order|policy|barangay)\b|\bpublic consultation\b|\bpeople'?s council\b/i,
+      /\be-bus\b|\be-buses\b|\bpublic transport\b|\bcommuter hotline\b|\bway rehistro\b/i,
+      /\b4ps\b|\bwalang gutom\b|\bkarapatan ng pwds\b|\bkarapatan\b.*\brights violation\b|\bdmw closes\b/i,
     ],
     questionPrompt:
       'Which LGU or agency is implementing this initiative, and how are public funds, citizen rights, or local service delivery affected?',
@@ -166,28 +178,26 @@ const HIGH_VALUE_RULES: SignalRule[] = [
 
 const MODERATE_CIVIC_RULES: SignalRule[] = [
   {
-    label: 'Public utilities, health, education & regulatory decisions',
+    label: 'Public utilities regulation, energy & civic public services',
     weight: 2,
     category: 'Policy',
     patterns: [
-      /\bphilhealth\b|\bdoh\b|\bdeped\b|\bched\b|\bdswd\b|\bdotr\b|\bdoe\b|\bdenr\b|\bdepdev\b/i,
-      /\bpower capacity\b|\bpower rate\b|\bbrownouts?\b|\bwater losses\b|\berc\b|\bmanila water\b/i,
-      /\bpublic hospital\b|\bpublic school\b|\beducation aid\b|\bhealth system\b/i,
-      /\bpagasa\b|\bndrrmc\b|\bdisaster\b|\bfood security\b|\binflation\b.*\bpoor\b/i,
+      /\bpower capacity\b|\bpower rate\b|\bbrownouts?\b|\berc\b|\bclean energy\b.*\bre leaders\b/i,
+      /\bfood security\b|\bdeposit coverage in crises\b|\bpublic school\b.*\b(budget|laptop|reform)\b|\bdeped\b.*\b(laptop|personnel|career progression)\b/i,
+      /\bcarbon market rules\b|\bnational carbon\b/i,
     ],
     questionPrompt:
       'What public agency decision, regulatory target, or service gap is reported, and are official performance statistics public?',
     verificationPrompt:
-      'Confirm agency statements, regulatory filings (DOE, ERC, DepEd, DOH), and regional implementation details.',
+      'Confirm agency statements, regulatory filings (DOE, ERC, DepEd, DENR), and regional implementation details.',
   },
   {
-    label: 'Civic events, summits, hearings & public forums',
-    weight: 5,
+    label: 'Civic events, public hearings, forums & hackathons',
+    weight: 4,
     category: 'Events',
     patterns: [
-      /\bsummit\b|\bforum\b|\bhackathon\b|\btown hall\b|\bsymposium\b|\bconvention\b/i,
-      /\b(national|annual|press|civic|asean|asian)\s+(congress|conference)\b/i,
-      /\bpublic hearing\b|\bbail hearing\b|\bcommittee hearing\b|\bfull members.{0,3} meeting\b|\bconvene\b/i,
+      /\b(civic|open data|govtech|transparency|budget|policy)\s+(summit|forum|hackathon|town hall|conference)\b/i,
+      /\bpublic hearing\b|\bcommittee hearing\b|\bbicam convenes\b|\bfull members.{0,3} meeting\b/i,
     ],
     questionPrompt:
       'Who is convening this event or hearing, what datasets or policy outputs will be released, and is participation open to the public?',
@@ -195,10 +205,13 @@ const MODERATE_CIVIC_RULES: SignalRule[] = [
       'Verify official organizer announcements, schedules, and registration or livestream links.',
   },
   {
-    label: 'Editorial commentary & civic opinion',
+    label: 'Civic governance commentary & fact-checks',
     weight: 2,
     category: 'Opinion',
-    patterns: [/\beditorial\b|\bopinion\b|\bcommentary\b|\bpart 1\b|\brejoinder\b|\bkuwentong\b/i],
+    patterns: [
+      /\b(editorial|opinion|commentary|fact check)\b.*\b(budget|impeachment|corruption|icc|election|comelec|governance|transparency|foi|legislation|bill|civic|public funds)\b/i,
+      /\baccountability journalists\b/i,
+    ],
     questionPrompt:
       'Which verifiable public records or policy proposals underpin the commentary, and what primary sources should be cited separately?',
     verificationPrompt:
@@ -212,7 +225,7 @@ const VIDEO_FORMAT_PATTERNS: RegExp[] = [
   /^watch:\s/i,
   /^video:\s/i,
   /\blivestream\b|\bpodcast\b|\bwebcast\b/i,
-  /\b(tourism|fact check|senate|house|comelec|philhealth|viral)\b.*\bvideo\b|\bvideo\b.*\b(tourism|fact check|hearing|senate|comelec|duterte|cash aid)\b/i,
+  /\b(fact check|senate|house|comelec|philhealth|budget|bicam)\b.*\bvideo\b|\bvideo\b.*\b(fact check|hearing|senate|comelec|budget|bicam)\b/i,
 ];
 
 const NON_CIVIC_CATEGORIES = new Set(['sports', 'entertainment', 'lifestyle']);
@@ -236,7 +249,12 @@ export function assessCivicRelevance(input: {
   const combinedText = textParts.join(' ');
   const apiCat = (input.categoryCode || '').toLowerCase();
 
+  const isForeignNonPh =
+    (apiCat === 'world' || FOREIGN_DOMESTIC_PATTERN.test(combinedText)) &&
+    !PH_LOCAL_CONTEXT_PATTERN.test(combinedText);
+
   if (
+    isForeignNonPh ||
     SPAM_OR_PROMO_PATTERNS.some((re) => re.test(combinedText)) ||
     NON_CIVIC_CATEGORIES.has(apiCat) ||
     (apiCat === 'crime' &&
@@ -247,14 +265,14 @@ export function assessCivicRelevance(input: {
       tier: 'NONE',
       tierLabel: 'Not Relevant',
       score: 0,
-      explanation: 'Non-civic content (commercial promotion, sports, entertainment, or ordinary crime).',
+      explanation: 'Non-civic or non-Philippine content (commercial PR, weather/lifestyle, sports, foreign domestic, or ordinary crime).',
       matchedSignals: [],
       primaryCategory: 'Community',
       suggestedCategories: ['Community'],
       researchQuestions: [
-        'No civic governance angle detected; verify only if an unexpected public-interest issue is involved.',
+        'No Philippine civic governance or civic tech angle detected; verify only if an unexpected public-interest issue is involved.',
       ],
-      verificationChecklist: ['Skip unless directly tied to public funds or policy.'],
+      verificationChecklist: ['Skip unless directly tied to Philippine public funds, records, or civic policy.'],
     };
   }
 
@@ -284,13 +302,10 @@ export function assessCivicRelevance(input: {
     }
   }
 
-  // Video / broadcast civic coverage check
+  // Video / broadcast civic coverage check (requires an existing civic signal)
   const matchesVideoFormat = VIDEO_FORMAT_PATTERNS.some((re) => re.test(input.headline || ''));
-  if (
-    matchesVideoFormat &&
-    (score > 0 || apiCat === 'politics' || apiCat === 'technology' || apiCat === 'opinion')
-  ) {
-    score = Math.max(score + 2, 3);
+  if (matchesVideoFormat && score >= 2) {
+    score = Math.max(score + 2, 4);
     matchedSignals.push('Broadcast / video civic reporting');
     categoryScores.set('Videos', (categoryScores.get('Videos') ?? 0) + 6);
     questions.push(
@@ -301,21 +316,30 @@ export function assessCivicRelevance(input: {
     );
   }
 
-  // Opinion section boost so real civic commentary appears under Opinion
+  // Opinion columns only qualify as Civic Relevant if they carry actual civic/policy signals
   if (apiCat === 'opinion') {
-    score = Math.max(score, 2);
-    if (!matchedSignals.some((s) => s.toLowerCase().includes('opinion'))) {
-      matchedSignals.push('Opinion column & public commentary');
+    if (score >= 2) {
+      if (!matchedSignals.some((s) => s.toLowerCase().includes('opinion'))) {
+        matchedSignals.push('Civic governance opinion & commentary');
+      }
+      categoryScores.set('Opinion', (categoryScores.get('Opinion') ?? 0) + 6);
+      questions.push(
+        'Which verifiable public records or policy proposals underpin the commentary, and what primary sources should be cited separately?'
+      );
+      verifications.push(
+        'Separate opinion arguments from underlying factual claims and locate original source documents.'
+      );
+    } else {
+      score = Math.min(score, 1);
+      categoryScores.set('Opinion', 1);
     }
-    categoryScores.set('Opinion', (categoryScores.get('Opinion') ?? 0) + 6);
-    questions.push(
-      'Which verifiable public records or policy proposals underpin the commentary, and what primary sources should be cited separately?'
-    );
-    verifications.push(
-      'Separate opinion arguments from underlying factual claims and locate original source documents.'
-    );
   } else if (apiCat === 'politics' && score > 0) {
     score += 1;
+  }
+
+  // Demote pure horserace political gossip unless tied to electoral systems or governance
+  if (HORSERACE_POLITICS_PATTERN.test(combinedText) && score < 5) {
+    score = Math.min(score, 1);
   }
 
   if (apiCat === 'crime' && matchedSignals.length === 0) {
