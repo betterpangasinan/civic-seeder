@@ -1,4 +1,4 @@
-name = "media-intelligence-api-proxy"
+name = "civic-seeder"
 main = "worker.ts"
 compatibility_date = "2026-01-01"
 
