@@ -124,13 +124,20 @@ export function LayoutShell({
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
       <div className="overflow-y-auto">
-        <div className="px-5 pr-12 lg:pr-5 py-5 border-b border-slate-200 dark:border-slate-800">
-          <div className="font-display text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Civic Tech PH
+        <div className="px-5 pr-12 lg:pr-5 py-5 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
+          <img
+            src="/favicon.svg"
+            alt=""
+            className="w-8 h-8 rounded-lg shrink-0"
+          />
+          <div className="min-w-0">
+            <div className="font-display text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate">
+              CivicTech Seeder
+            </div>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+              Civic Tech PH Desk
+            </p>
           </div>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Editorial Discovery Desk
-          </p>
         </div>
 
         <nav aria-label="Editorial desk navigation" className="px-3 py-4 space-y-1">

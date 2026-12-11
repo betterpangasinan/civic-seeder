@@ -1,6 +1,6 @@
 {
-  "name": "Media Intelligence Dashboard",
-  "description": "Independent Philippine media monitoring and research dashboard powered by the biasd.news public API.",
+  "name": "CivicTech Seeder",
+  "description": "Editorial discovery and research tool for Civic Tech PH, surfacing Philippine governance, open data, budget, and civic technology stories.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
