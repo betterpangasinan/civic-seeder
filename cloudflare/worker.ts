@@ -1,15 +1,21 @@
 export interface Env {
   BIASD_API_BASE_URL?: string;
   CACHE_TTL_SECONDS?: string;
+  ASSETS?: {
+    fetch: (request: Request) => Promise<Response>;
+  };
   DB?: {
     prepare: (query: string) => {
       bind: (...args: unknown[]) => {
         first: <T = unknown>() => Promise<T | null>;
         run: () => Promise<unknown>;
       };
+      run: () => Promise<unknown>;
     };
   };
 }
+
+let d1SchemaReady = false;
 
 const ALLOWED_PREFIXES = [
   '/v1/story/recent',
@@ -40,7 +46,7 @@ const PASSTHROUGH_HEADERS = [
 function corsHeaders(): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, x-bypass-cache',
     'Access-Control-Expose-Headers': PASSTHROUGH_HEADERS.join(','),
   };
@@ -52,14 +58,44 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders() });
     }
 
-    if (request.method !== 'GET') {
+    const url = new URL(request.url);
+
+    // Serve static frontend assets when deployed as a full-stack Worker (root wrangler.toml)
+    if (!url.pathname.startsWith('/api/')) {
+      if (env.ASSETS) {
+        return env.ASSETS.fetch(request);
+      }
+
+      if (url.pathname === '/' || url.pathname === '') {
+        return new Response(
+          JSON.stringify({
+            service: 'civic-seeder',
+            mode: 'api-proxy-only',
+            status: 'ok',
+            message:
+              'CivicTech Seeder API proxy is running. Deploy from the repository root with `npm run build` to serve the web app on this URL, or connect a Cloudflare Pages frontend to /api/biasd.',
+            endpoints: {
+              health: '/api/health',
+              proxyExample: '/api/biasd/v1/story/recent?limit=10',
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json', ...corsHeaders() } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ error: { code: 'not_found', message: `Unsupported route: ${url.pathname}` } }),
+        { status: 404, headers: { 'Content-Type': 'application/json', ...corsHeaders() } }
+      );
+    }
+
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response(JSON.stringify({ error: { code: 'method_not_allowed', message: 'Only GET is supported.' } }), {
         status: 405,
         headers: { 'Content-Type': 'application/json', ...corsHeaders() },
       });
     }
 
-    const url = new URL(request.url);
     if (url.pathname === '/api/health') {
       return new Response(
         JSON.stringify({ status: 'ok', runtime: 'cloudflare-worker', timestamp: new Date().toISOString() }),
@@ -68,9 +104,9 @@ export default {
     }
 
     const subPath = url.pathname.replace(/^\/api\/biasd/, '');
-    if (!ALLOWED_PREFIXES.some((p) => subPath === p || subPath.startsWith(p))) {
+    if (!url.pathname.startsWith('/api/biasd/') || !ALLOWED_PREFIXES.some((p) => subPath === p || subPath.startsWith(p))) {
       return new Response(
-        JSON.stringify({ error: { code: 'invalid_endpoint', message: `Unsupported route: ${subPath}` } }),
+        JSON.stringify({ error: { code: 'invalid_endpoint', message: `Unsupported route: ${url.pathname}` } }),
         { status: 400, headers: { 'Content-Type': 'application/json', ...corsHeaders() } }
       );
     }
@@ -79,6 +115,24 @@ export default {
     const cacheKey = `${subPath}${url.search}`;
     const ttlSeconds = Number(env.CACHE_TTL_SECONDS || 60);
     const bypass = request.headers.get('x-bypass-cache') === '1';
+
+    if (env.DB && !d1SchemaReady) {
+      try {
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS api_cache (
+            cache_key TEXT PRIMARY KEY,
+            status INTEGER NOT NULL,
+            content_type TEXT NOT NULL,
+            headers_json TEXT NOT NULL,
+            body TEXT NOT NULL,
+            cached_at INTEGER NOT NULL
+          )`
+        ).run();
+        d1SchemaReady = true;
+      } catch {
+        // Non-fatal if D1 table initialization fails
+      }
+    }
 
     // Optional Cloudflare D1 persistent cache lookup
     if (!bypass && env.DB) {

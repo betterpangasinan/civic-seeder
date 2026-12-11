@@ -1,0 +1,17 @@
+name = "civic-seeder"
+main = "cloudflare/worker.ts"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[vars]
+BIASD_API_BASE_URL = "https://biasd.news/api/public"
+CACHE_TTL_SECONDS = "60"
+
+[[d1_databases]]
+binding = "DB"
+database_id = "c94d2881-3a05-493a-8a7d-75e6760db5a2"

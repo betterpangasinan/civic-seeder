@@ -1,4 +1,4 @@
-# Media Intelligence Dashboard — Deployment Guide
+# CivicTech Seeder — Deployment Guide
 
 ## 1. Local / Node.js Development
 
@@ -21,26 +21,25 @@ npm start
 See `.env.example`:
 
 - `BIASD_API_BASE_URL`: Upstream public API base URL (`https://biasd.news/api/public`).
-- `VITE_API_BASE_URL`: Frontend API prefix (`/api/biasd` locally, or your deployed Worker URL such as `https://media-intel-proxy.your-subdomain.workers.dev/api/biasd`).
+- `VITE_API_BASE_URL`: Frontend API prefix (`/api/biasd` by default — leave unset when using the single-Worker full-stack deploy).
 - `PROXY_CACHE_TTL_MS`: Local Express proxy cache TTL in milliseconds (default `60000`).
 
-## 3. Cloudflare Workers + D1 + Pages Deployment
+## 3. Single Cloudflare Worker Deployment (Recommended — Frontend + API Together)
 
-### Step A: Deploy the Worker Proxy & Optional D1 Cache
+The root `wrangler.toml` bundles `dist/` via Workers Static Assets alongside `cloudflare/worker.ts`, serving the entire CivicTech Seeder app and `/api/biasd/*` proxy from one `workers.dev` URL:
 
-```bash
-cd cloudflare
-npx wrangler d1 create media_intelligence_cache
-# Copy the returned database_id into cloudflare/wrangler.toml
-npx wrangler d1 execute media_intelligence_cache --file=./migrations/0001_init.sql
-npx wrangler deploy
-```
+- **Project name**: `civic-seeder`
+- **Build command**: `npm run build`
+- **Deploy command**: `npx wrangler deploy`
+- **Path**: `/` (root directory, **not** `/cloudflare`)
 
-### Step B: Deploy Frontend to Cloudflare Pages
+## 4. Alternative: Separate Worker Proxy (`/cloudflare`) + Cloudflare Pages
 
-Set the build environment variable `VITE_API_BASE_URL` to `https://<your-worker-subdomain>.workers.dev/api/biasd` (or route `/api/biasd/*` to the Worker using Pages Functions / Custom Domain routes).
+If you deploy `/cloudflare/wrangler.toml` as an API-only Worker:
 
-```bash
-npm run build
-npx wrangler pages deploy dist --project-name=media-intelligence-dashboard
-```
+1. Keep **Path** set to `/cloudflare` and **Deploy command** to `npx wrangler deploy` (the Worker responds with health info on `/` and proxies `/api/biasd/*`).
+2. Deploy the frontend separately in **Cloudflare Pages** with:
+   - **Build command**: `npm run build`
+   - **Build output directory**: `dist`
+   - **Environment variable**: `VITE_API_BASE_URL=https://civic-seeder.<your-subdomain>.workers.dev/api/biasd`
+
